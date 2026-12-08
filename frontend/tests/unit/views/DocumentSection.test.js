@@ -12,6 +12,11 @@ vi.mock('@/api/client.js', () => ({
   default: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }))
 
+const confirmMock = vi.hoisted(() => vi.fn().mockResolvedValue(true))
+vi.mock('@/composables/useConfirm.js', () => ({
+  useConfirm: () => ({ confirm: confirmMock }),
+}))
+
 const toast = useToast().state
 
 const student = { _id: 'stu-1', name: 'Test Elev' }
@@ -175,13 +180,13 @@ describe('DocumentSection', () => {
       await flushPromises()
       await wrapper.findAll('.delete-btn')[0].trigger('click')
       await flushPromises()
-      expect(globalThis.confirm).toHaveBeenCalled()
       expect(client.delete).toHaveBeenCalledWith('/documents/d1')
       expect(client.get).toHaveBeenCalledTimes(2)
     })
 
     it('keeps the document when deletion is not confirmed', async () => {
-      globalThis.confirm.mockReturnValueOnce(false)
+      client.delete.mockResolvedValue({ data: {} })
+      confirmMock.mockResolvedValueOnce(false)
       const wrapper = mountSection({ userData: teacherUser, userType: 'teacher' })
       await flushPromises()
       await wrapper.findAll('.delete-btn')[0].trigger('click')
